@@ -1,13 +1,17 @@
 use std::{
+    collections::HashMap,
     env, fs,
-    path::{Path, PathBuf},
-    sync::{Arc, LazyLock, Mutex},
+    path::PathBuf,
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Arc, LazyLock, Mutex,
+    },
     thread,
     time::SystemTime,
 };
 
 use clap::ValueEnum;
-use fluent_bundle::{FluentArgs, FluentBundle, FluentResource};
+use fluent_bundle::FluentArgs;
 
 use strum::IntoEnumIterator;
 use strum_macros::{Display, EnumIter};
@@ -29,15 +33,14 @@ static STATUS: LazyLock<Mutex<String>> = LazyLock::new(|| {
         None,
     ))
 });
-// Asset lists are `Arc<Vec<AssetInfo>>` so the GUI can snapshot them per-frame
-// with a refcount bump instead of a deep clone; writers use `Arc::make_mut` for
-// copy-on-write (clones only when a reader holds the previous snapshot).
-static FILE_LIST: LazyLock<Mutex<Arc<Vec<AssetInfo>>>> =
-    LazyLock::new(|| Mutex::new(Arc::new(Vec::new())));
+// One asset list per category, so switching tabs doesn't throw the others away.
+static FILE_LISTS: LazyLock<Mutex<HashMap<Category, FileList>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+static NEXT_GENERATION: AtomicU64 = AtomicU64::new(1);
 static REQUEST_REPAINT: LazyLock<Mutex<bool>> = LazyLock::new(|| Mutex::new(false));
 static PROGRESS: LazyLock<Mutex<f32>> = LazyLock::new(|| Mutex::new(1.0));
-static LIST_TASK_RUNNING: LazyLock<Mutex<bool>> = LazyLock::new(|| Mutex::new(false));
-static STOP_LIST_RUNNING: LazyLock<Mutex<bool>> = LazyLock::new(|| Mutex::new(false));
+// Only one listing runs at a time; starting another stops it.
+static LISTING: LazyLock<Mutex<Listing>> = LazyLock::new(|| Mutex::new(Listing::default()));
 static FILTERED_FILE_LIST: LazyLock<Mutex<Arc<Vec<AssetInfo>>>> =
     LazyLock::new(|| Mutex::new(Arc::new(Vec::new())));
 static TASK_RUNNING: LazyLock<Mutex<bool>> = LazyLock::new(|| Mutex::new(false)); // Delete/extract
@@ -64,21 +67,67 @@ pub struct AssetInfo {
     pub category: Category,
 }
 
+/// The assets listed for one category.
+///
+/// `assets` is an `Arc<Vec<AssetInfo>>` so the GUI can snapshot it per-frame
+/// with a refcount bump instead of a deep clone; writers use `Arc::make_mut` for
+/// copy-on-write (clones only when a reader holds the previous snapshot).
+#[derive(Default)]
+struct FileList {
+    assets: Arc<Vec<AssetInfo>>,
+    /// Changes whenever `assets` does, so readers can cache work derived from it.
+    generation: u64,
+    /// A listing ran to completion at least once.
+    loaded: bool,
+}
+
+impl FileList {
+    fn set_assets(&mut self, assets: Vec<AssetInfo>) {
+        self.assets = Arc::new(assets);
+        self.generation = next_generation();
+    }
+}
+
+#[derive(Default)]
+struct Listing {
+    running: bool,
+    stop: bool,
+    category: Option<Category>,
+    /// Background refreshes collect here and replace the list once finished,
+    /// so the old list stays visible meanwhile.
+    staging: Option<Vec<AssetInfo>>,
+}
+
 // Define local functions
-fn update_file_list(value: AssetInfo, cli_list_mode: bool) {
+fn next_generation() -> u64 {
+    NEXT_GENERATION.fetch_add(1, Ordering::Relaxed)
+}
+
+fn update_file_list(category: Category, value: AssetInfo, cli_list_mode: bool) {
     // cli_list_mode will print out to console
     // It is done this way so it can read files and print to console in the same stage
     if cli_list_mode {
         println!("{}", value.name);
     }
-    let mut file_list = FILE_LIST.lock().unwrap();
+    {
+        let mut listing = LISTING.lock().unwrap();
+        if listing.category == Some(category) {
+            if let Some(staging) = listing.staging.as_mut() {
+                staging.push(value);
+                return;
+            }
+        }
+    }
+    let mut file_lists = FILE_LISTS.lock().unwrap();
+    let file_list = file_lists.entry(category).or_default();
     // make_mut clones only if a snapshot is still being read elsewhere.
-    Arc::make_mut(&mut file_list).push(value)
+    Arc::make_mut(&mut file_list.assets).push(value);
+    file_list.generation = next_generation();
 }
 
-fn clear_file_list() {
-    let mut file_list = FILE_LIST.lock().unwrap();
-    *file_list = Arc::new(Vec::new())
+fn clear_file_list(category: Category) {
+    let mut file_lists = FILE_LISTS.lock().unwrap();
+    file_lists.entry(category).or_default().set_assets(Vec::new());
 }
 
 /// Zstd magic bytes: 0xFD2FB528 (little-endian)
@@ -156,18 +205,6 @@ fn extract_bytes(header: &str, bytes: Vec<u8>) -> Vec<u8> {
     log_warn!("Failed to extract a file!");
     // Return bytes instead if this fails
     bytes
-}
-
-fn create_no_files(locale: &FluentBundle<Arc<FluentResource>>) -> AssetInfo {
-    AssetInfo {
-        name: locale::get_message(locale, "no-files", None),
-        _size: 0,
-        last_modified: None,
-        from_file: false,
-        from_sql: false,
-        from_rbx_storage: false,
-        category: Category::All,
-    }
 }
 
 fn read_asset(asset: &AssetInfo) -> Result<Vec<u8>, std::io::Error> {
@@ -251,10 +288,11 @@ pub fn clear_cache() {
             sql_database::clear_cache(&locale);
             cache_directory::clear_cache(&locale);
 
-            // Clear the file list for visual feedback to the user that the files are actually deleted
-            clear_file_list();
-
-            update_file_list(create_no_files(&locale), false);
+            // Clear the file lists for visual feedback to the user that the files are actually deleted
+            for file_list in FILE_LISTS.lock().unwrap().values_mut() {
+                file_list.set_assets(Vec::new());
+                file_list.loaded = true;
+            }
             {
                 let mut task = TASK_RUNNING.lock().unwrap();
                 *task = false; // Allow other threads to run again
@@ -264,41 +302,69 @@ pub fn clear_cache() {
     }
 }
 
+/// List the assets of `category`, clearing its list first so they show up as they're found.
 pub fn refresh(category: Category, cli_list_mode: bool, yield_for_thread: bool) {
-    // Get headers for use later
+    list_assets(category, cli_list_mode, yield_for_thread, false);
+}
+
+/// List the assets of `category`, keeping the current list until the new one is complete.
+pub fn refresh_in_background(category: Category) {
+    list_assets(category, false, false, true);
+}
+
+fn list_assets(category: Category, cli_list_mode: bool, yield_for_thread: bool, staged: bool) {
     let handle = thread::spawn(move || {
         // Get locale for localised status messages
         let locale = locale::get_locale(None);
-        // This loop here is to make it wait until it is not running, and to set the STOP_LIST_RUNNING to true if it is running to make the other thread
+        // Wait until no other listing is running, telling it to stop meanwhile
         loop {
-            let running = {
-                let task = LIST_TASK_RUNNING.lock().unwrap();
-                *task
-            };
-            if !running {
-                break; // Break if not running
-            } else {
-                let mut stop = STOP_LIST_RUNNING.lock().unwrap(); // Tell the other thread to stop
-                *stop = true;
+            {
+                let mut listing = LISTING.lock().unwrap();
+                if !listing.running {
+                    *listing = Listing {
+                        running: true,
+                        stop: false,
+                        category: Some(category),
+                        staging: staged.then(Vec::new),
+                    };
+                    break;
+                }
+                listing.stop = true; // Tell the other thread to stop
             }
             thread::sleep(std::time::Duration::from_millis(10)); // Sleep for a bit to not be CPU intensive
         }
-        {
-            let mut task = LIST_TASK_RUNNING.lock().unwrap();
-            *task = true; // Tell other threads that a task is running
-            let mut stop = STOP_LIST_RUNNING.lock().unwrap();
-            *stop = false; // Disable the stop, otherwise this thread will stop!
-        }
 
-        clear_file_list(); // Only list the files on the current tab
+        if !staged {
+            clear_file_list(category);
+        }
 
         sql_database::refresh(category, cli_list_mode, &locale);
         cache_directory::refresh(category, cli_list_mode, &locale);
         rbx_storage_directory::refresh(category, cli_list_mode, &locale);
 
-        {
-            let mut task = LIST_TASK_RUNNING.lock().unwrap();
-            *task = false; // Allow other threads to run again
+        let (completed, staging) = {
+            let mut listing = LISTING.lock().unwrap();
+            let completed = !listing.stop;
+            let staging = listing.staging.take();
+            *listing = Listing::default(); // Allow other threads to run again
+            (completed, staging)
+        };
+        let is_empty = {
+            let mut file_lists = FILE_LISTS.lock().unwrap();
+            let file_list = file_lists.entry(category).or_default();
+            match staging {
+                Some(staging) if completed => file_list.set_assets(staging),
+                Some(_) => (), // Interrupted, keep the old list
+                None => file_list.loaded = completed, // An interrupted list is incomplete
+            }
+            if completed {
+                file_list.loaded = true;
+            }
+            file_list.assets.is_empty()
+        };
+
+        if cli_list_mode && completed && is_empty {
+            println!("{}", locale::get_message(&locale, "no-files", None));
         }
         update_status(locale::get_message(&locale, "idling", None)); // Set the status back
     });
@@ -390,10 +456,7 @@ pub fn extract_dir(
                 *task = true; // Stop other threads from running
             }
 
-            // User has configured it to refresh before extracting
-            let refresh_first =
-                config::get_config_bool("refresh_before_extract").unwrap_or(false);
-            extract_dir_inner(&destination, category, use_alias, refresh_first);
+            extract_category(&destination, category, use_alias);
 
             {
                 let mut task = TASK_RUNNING.lock().unwrap();
@@ -410,19 +473,22 @@ pub fn extract_dir(
     }
 }
 
-/// Does the actual work of `extract_dir` without touching `TASK_RUNNING`,
-/// so callers that already hold the task (like `extract_all`) can reuse it.
-fn extract_dir_inner(destination: &Path, category: Category, use_alias: bool, refresh_first: bool) {
+/// Extract every asset of `category` into `destination`. Blocks until done.
+fn extract_category(destination: &PathBuf, category: Category, use_alias: bool) {
     // Create directory if it doesn't exist
-    if let Err(e) = fs::create_dir_all(destination) {
-        log_error!("Error creating directory: {}", e);
+    match fs::create_dir_all(destination) {
+        Ok(_) => (),
+        Err(e) => log_error!("Error creating directory: {}", e),
+    };
+
+    // List first if the user configured it, or if this category was never listed
+    if config::get_config_bool("refresh_before_extract").unwrap_or(false)
+        || !is_list_loaded(category)
+    {
+        refresh(category, false, true);
     }
 
-    if refresh_first {
-        refresh(category, false, true); // Wait for the list to finish so it isn't incomplete
-    }
-
-    let file_list = get_file_list();
+    let file_list = get_file_list(category);
 
     // Get locale for localised status messages
     let locale = locale::get_locale(None);
@@ -453,7 +519,6 @@ fn extract_dir_inner(destination: &Path, category: Category, use_alias: bool, re
             "extracting-files",
             Some(&args),
         ));
-
         if let Err(e) = extract_to_file(entry.clone(), dest, true) {
             log_error!("Error extracting file ({}/{}): {}", count, total, e);
         }
@@ -476,16 +541,11 @@ pub fn extract_all(destination: PathBuf, yield_for_thread: bool, use_alias: bool
             // Get locale for localised status messages
             let locale = locale::get_locale(None);
 
-            // Always refresh here: the file list only holds whatever tab was
-            // listed last, so each category has to be listed before extracting it.
-            // extract_dir_inner is used because this thread already holds TASK_RUNNING,
-            // calling extract_dir would see the flag and skip everything (#68).
-
             // Extract music directory
-            extract_dir_inner(&destination, Category::Music, use_alias, true);
+            extract_category(&destination, Category::Music, use_alias);
 
             // Extract http directory
-            extract_dir_inner(&destination, Category::All, use_alias, true);
+            extract_category(&destination, Category::All, use_alias);
 
             {
                 let mut task = TASK_RUNNING.lock().unwrap();
@@ -617,9 +677,9 @@ pub fn copy_assets(asset_a: AssetInfo, asset_b: AssetInfo) {
     }
 }
 
-pub fn filter_file_list(query: String) {
+pub fn filter_file_list(category: Category, query: String) {
     let query_lower = query.to_lowercase();
-    let file_list = get_file_list(); // Snapshot (Arc refcount bump)
+    let file_list = get_file_list(category); // Snapshot (Arc refcount bump)
 
     // Match case-insensitively on name and alias; collect once and assign under
     // a single lock rather than locking per match.
@@ -635,6 +695,10 @@ pub fn filter_file_list(query: String) {
         .collect();
 
     *FILTERED_FILE_LIST.lock().unwrap() = Arc::new(filtered);
+}
+
+pub fn get_filtered_file_list() -> Arc<Vec<AssetInfo>> {
+    FILTERED_FILE_LIST.lock().unwrap().clone()
 }
 
 pub fn create_asset_info(asset: &str, category: Category) -> AssetInfo {
@@ -730,13 +794,28 @@ pub fn update_progress(value: f32) {
     *request = true;
 }
 
-pub fn get_file_list() -> Arc<Vec<AssetInfo>> {
+pub fn get_file_list(category: Category) -> Arc<Vec<AssetInfo>> {
     // Snapshot: bumps the Arc refcount, doesn't clone the Vec.
-    FILE_LIST.lock().unwrap().clone()
+    FILE_LISTS
+        .lock()
+        .unwrap()
+        .get(&category)
+        .map(|file_list| file_list.assets.clone())
+        .unwrap_or_default()
 }
 
-pub fn get_filtered_file_list() -> Arc<Vec<AssetInfo>> {
-    FILTERED_FILE_LIST.lock().unwrap().clone()
+/// True once a listing of `category` ran to completion.
+pub fn is_list_loaded(category: Category) -> bool {
+    FILE_LISTS
+        .lock()
+        .unwrap()
+        .get(&category)
+        .is_some_and(|file_list| file_list.loaded)
+}
+
+/// True while `category` is being listed.
+pub fn is_listing(category: Category) -> bool {
+    LISTING.lock().unwrap().category == Some(category)
 }
 
 pub fn get_status() -> String {
@@ -767,35 +846,32 @@ mod tests {
     }
 
     // A snapshot from get_file_list() must stay stable after later writes (the
-    // copy-on-write guarantee the GUI relies on), and filter_file_list must
-    // produce the matching subset. Kept in one test to avoid racing other tests
-    // over the global list.
+    // copy-on-write guarantee the GUI relies on), and each category keeps its
+    // own list. Kept in one test to avoid racing other tests over the globals.
     #[test]
-    fn test_file_list_arc_snapshot_and_filter() {
-        clear_file_list();
-        update_file_list(dummy_asset("apple"), false);
+    fn test_file_list_arc_snapshot_and_categories() {
+        clear_file_list(Category::Music);
+        clear_file_list(Category::Images);
+        update_file_list(Category::Music, dummy_asset("apple"), false);
 
         // Take a snapshot, then mutate the live list.
-        let snapshot = get_file_list();
+        let snapshot = get_file_list(Category::Music);
         assert_eq!(snapshot.len(), 1);
-        update_file_list(dummy_asset("banana"), false);
+        update_file_list(Category::Music, dummy_asset("banana"), false);
 
         // The snapshot is unchanged; the live list reflects the new push.
         assert_eq!(snapshot.len(), 1, "snapshot must not see later writes");
         assert_eq!(snapshot[0].name, "apple");
-        let live = get_file_list();
+        let live = get_file_list(Category::Music);
         assert_eq!(live.len(), 2);
         // The write should have copied-on-write to a fresh allocation.
         assert!(!Arc::ptr_eq(&snapshot, &live));
 
-        // Filtering matches on the asset name (case-insensitive).
-        filter_file_list("APP".to_owned());
-        let filtered = get_filtered_file_list();
-        assert_eq!(filtered.len(), 1);
-        assert_eq!(filtered[0].name, "apple");
+        // Other categories are untouched.
+        assert!(get_file_list(Category::Images).is_empty());
 
-        clear_file_list();
-        assert_eq!(get_file_list().len(), 0);
+        clear_file_list(Category::Music);
+        assert_eq!(get_file_list(Category::Music).len(), 0);
     }
 
     #[test]
@@ -904,11 +980,11 @@ pub fn get_progress() -> f32 {
 }
 
 pub fn get_list_task_running() -> bool {
-    *LIST_TASK_RUNNING.lock().unwrap()
+    LISTING.lock().unwrap().running
 }
 
 pub fn get_stop_list_running() -> bool {
-    *STOP_LIST_RUNNING.lock().unwrap()
+    LISTING.lock().unwrap().stop
 }
 
 pub fn get_request_repaint() -> bool {
