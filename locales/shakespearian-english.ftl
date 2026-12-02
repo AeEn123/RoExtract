@@ -13,6 +13,8 @@ about = Of This Matter
 logs = Chronicles  
 
 # Buttons
+button-reset-columns = Reset columns # TODO: Translate
+button-ok = OK # TODO: Translate
 button-reset-rbx-storage-dir = Reset rbx-storage Directory # TODO: Translate
 button-change-rbx-storage-dir = Change rbx-storage Directory # TODO: Translate  
 button-reset-sql-db = Restore the Scroll of Tables to Its Pristine State  
@@ -124,6 +126,7 @@ error-extracting-file = WOE! Could Not Retrieve: { $error }
 error-check-logs = WOE! Look to the Chronicles for Further Ills.  
 
 # Misc
+dialog-enter-path = Enter a path (leave blank to cancel): # TODO: Translate
 no-directory = Not found # TODO: Translate
 rbx-storage-directory = rbx-storage Directory: { $directory } # TODO: Translate  
 sql-database = Scroll of Tables: { $path }  
@@ -136,3 +139,9 @@ update-changelog = The Scroll of Changes Lies Below
 support-sponsor = ♥ A Patron Most Kind  
 support-project-donate = ♥ Bestow Thy Gift Upon This Labor  
 setting-below-restart-required = Take Heed! A Change in This Setting Shall Require a Restart for It to Take Hold.
+
+column-size = Size # TODO: Translate
+column-type = Type # TODO: Translate
+column-modified = Modified # TODO: Translate
+column-name = Name # TODO: Translate
+column-created = Created # TODO: Translate

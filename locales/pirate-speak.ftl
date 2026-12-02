@@ -13,6 +13,8 @@ about = 'Bout This Vessel
 logs = Ship’s Log  
 
 # Buttons
+button-reset-columns = Reset columns # TODO: Translate
+button-ok = OK # TODO: Translate
 button-reset-rbx-storage-dir = Reset rbx-storage Directory # TODO: Translate
 button-change-rbx-storage-dir = Change rbx-storage Directory # TODO: Translate
 button-reset-sql-db = Scuttle the SQL Ledger
@@ -124,6 +126,7 @@ error-extracting-file = ERROR: Couldn’t Haul It Aboard: { $error }
 error-check-logs = ERROR: Check the Captain’s Log for More Clues.  
 
 # Misc
+dialog-enter-path = Enter a path (leave blank to cancel): # TODO: Translate
 no-directory = Not found # TODO: Translate
 rbx-storage-directory = rbx-storage Directory: { $directory } # TODO: Translate
 sql-database = Ledger o' SQL: { $path }
@@ -136,3 +139,9 @@ update-changelog = See What’s New Below
 support-sponsor = ♥ Support the Crew  
 support-project-donate = ♥ Toss Some Coins in the Chest  
 setting-below-restart-required = Note: Changin’ this course requires a fresh start to take hold!  
+
+column-size = Size # TODO: Translate
+column-type = Type # TODO: Translate
+column-modified = Modified # TODO: Translate
+column-name = Name # TODO: Translate
+column-created = Created # TODO: Translate

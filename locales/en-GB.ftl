@@ -25,6 +25,7 @@ button-reset-rbx-storage-dir = Reset rbx-storage Directory
 button-finish = Finish
 button-yes = Yes
 button-no = No
+button-ok = OK
 button-rename = Rename <F2>
 button-search = Search <Ctrl+F>
 button-swap = Swap assets <F4>
@@ -36,6 +37,14 @@ button-extract-file = Extract <Ctrl+E>
 button-display-image-preview = Display image previews
 button-disable-display-image-preview = Stop displaying image previews
 input-preview-size = Preview size
+button-reset-columns = Reset columns
+
+# Table columns
+column-name = Name
+column-type = Type
+column-size = Size
+column-created = Created
+column-modified = Modified
 
 # Confirmations
 confirmation-generic-confirmation-title = Confirmation
@@ -130,6 +139,7 @@ cache-directory = Cache directory: { $directory }
 sql-database = SQL Database: { $path }
 rbx-storage-directory = rbx-storage Directory: { $directory }
 no-directory = Not found
+dialog-enter-path = Enter a path (leave blank to cancel):
 welcome = Welcome
 download-update-question = Would you like to download the update?
 update-changelog = Update changelog below
