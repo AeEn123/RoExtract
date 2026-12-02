@@ -1,6 +1,6 @@
 use std::{
     env, fs,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Arc, LazyLock, Mutex},
     thread,
     time::SystemTime,
@@ -342,10 +342,8 @@ pub fn extract_to_file(
         }
     }
 
-    match fs::write(destination.clone(), extracted_bytes) {
-        Ok(_) => (),
-        Err(e) => log_error!("Error writing file: {}", e),
-    };
+    // Propagate write errors so callers don't report a failed file as extracted
+    fs::write(&destination, extracted_bytes)?;
 
     if let Some(sys_modified_time) = asset.last_modified {
         let modified_time = filetime::FileTime::from_system_time(sys_modified_time);
@@ -373,11 +371,6 @@ pub fn extract_dir(
     yield_for_thread: bool,
     use_alias: bool,
 ) {
-    // Create directory if it doesn't exist
-    match fs::create_dir_all(destination.clone()) {
-        Ok(_) => (),
-        Err(e) => log_error!("Error creating directory: {}", e),
-    };
     let running = {
         let task = TASK_RUNNING.lock().unwrap();
         *task
@@ -391,64 +384,71 @@ pub fn extract_dir(
             }
 
             // User has configured it to refresh before extracting
-            if config::get_config_bool("refresh_before_extract").unwrap_or(false) {
-                refresh(category, false, true); // true because it'll run both and have unfinished file list
-            }
+            let refresh_first =
+                config::get_config_bool("refresh_before_extract").unwrap_or(false);
+            extract_dir_inner(&destination, category, use_alias, refresh_first);
 
-            let file_list = get_file_list();
-
-            // Get locale for localised status messages
-            let locale = locale::get_locale(None);
-
-            // Get amount and initialise counter for progress
-            let total = file_list.len();
-            let mut count = 0;
-
-            for entry in file_list.iter() {
-                count += 1; // Increase counter for progress
-                update_progress(count as f32 / total as f32); // Convert to f32 to allow floating point output
-
-                let alias = if use_alias {
-                    config::get_asset_alias(&entry.name)
-                } else {
-                    entry.name.clone()
-                };
-
-                let dest = destination.join(alias); // Local variable destination
-
-                // Args for formatting
-                let mut args = FluentArgs::new();
-                args.set("item", count);
-                args.set("total", total);
-
-                match extract_to_file(entry.clone(), dest, true) {
-                    Ok(_) => {
-                        update_status(locale::get_message(
-                            &locale,
-                            "extracting-files",
-                            Some(&args),
-                        ));
-                    }
-                    Err(e) => {
-                        update_status(locale::get_message(
-                            &locale,
-                            "extracting-files",
-                            Some(&args),
-                        ));
-                        log_error!("Error extracting file ({}/{}): {}", count, total, e);
-                    }
-                }
-            }
             {
                 let mut task = TASK_RUNNING.lock().unwrap();
                 *task = false; // Allow other threads to run again
             }
+            let locale = locale::get_locale(None);
             update_status(locale::get_message(&locale, "all-extracted", None)); // Set the status to confirm to the user that all has finished
         });
 
         if yield_for_thread {
             // Will wait for the thread instead of quitting immediately
             let _ = handle.join();
+        }
+    }
+}
+
+/// Does the actual work of `extract_dir` without touching `TASK_RUNNING`,
+/// so callers that already hold the task (like `extract_all`) can reuse it.
+fn extract_dir_inner(destination: &Path, category: Category, use_alias: bool, refresh_first: bool) {
+    // Create directory if it doesn't exist
+    if let Err(e) = fs::create_dir_all(destination) {
+        log_error!("Error creating directory: {}", e);
+    }
+
+    if refresh_first {
+        refresh(category, false, true); // Wait for the list to finish so it isn't incomplete
+    }
+
+    let file_list = get_file_list();
+
+    // Get locale for localised status messages
+    let locale = locale::get_locale(None);
+
+    // Get amount and initialise counter for progress
+    let total = file_list.len();
+    let mut count = 0;
+
+    for entry in file_list.iter() {
+        count += 1; // Increase counter for progress
+        update_progress(count as f32 / total as f32); // Convert to f32 to allow floating point output
+
+        let alias = if use_alias {
+            config::get_asset_alias(&entry.name)
+        } else {
+            entry.name.clone()
+        };
+
+        let dest = destination.join(alias); // Local variable destination
+
+        // Args for formatting
+        let mut args = FluentArgs::new();
+        args.set("item", count);
+        args.set("total", total);
+
+        update_status(locale::get_message(
+            &locale,
+            "extracting-files",
+            Some(&args),
+        ));
+
+        if let Err(e) = extract_to_file(entry.clone(), dest, true) {
+            log_error!("Error extracting file ({}/{}): {}", count, total, e);
         }
     }
 }
@@ -469,11 +469,16 @@ pub fn extract_all(destination: PathBuf, yield_for_thread: bool, use_alias: bool
             // Get locale for localised status messages
             let locale = locale::get_locale(None);
 
+            // Always refresh here: the file list only holds whatever tab was
+            // listed last, so each category has to be listed before extracting it.
+            // extract_dir_inner is used because this thread already holds TASK_RUNNING,
+            // calling extract_dir would see the flag and skip everything (#68).
+
             // Extract music directory
-            extract_dir(destination.clone(), Category::Music, true, use_alias);
+            extract_dir_inner(&destination, Category::Music, use_alias, true);
 
             // Extract http directory
-            extract_dir(destination.clone(), Category::All, true, use_alias);
+            extract_dir_inner(&destination, Category::All, use_alias, true);
 
             {
                 let mut task = TASK_RUNNING.lock().unwrap();
