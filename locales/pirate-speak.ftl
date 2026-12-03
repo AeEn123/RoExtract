@@ -13,6 +13,9 @@ about = 'Bout This Vessel
 logs = Ship’s Log  
 
 # Buttons
+button-play = Play <Space> # TODO: Translate
+button-reset-columns = Reset columns # TODO: Translate
+button-ok = OK # TODO: Translate
 button-reset-rbx-storage-dir = Reset rbx-storage Directory # TODO: Translate
 button-change-rbx-storage-dir = Change rbx-storage Directory # TODO: Translate
 button-reset-sql-db = Scuttle the SQL Ledger
@@ -83,7 +86,8 @@ contributors = Loyal Crew
 dependencies = Ship’s Riggings  
 behavior = How the Crew Acts  
 
-# Checkboxes  
+# Checkboxes
+use-builtin-player = Play sounds in the built-in player when opening them # TODO: Translate  
 check-for-updates = Keep an Eye on the Horizon  
 automatically-install-updates = Let the Crew Handle Updates  
 use-alias = Mark Ye Plunder with Custom Names  
@@ -116,7 +120,9 @@ stage = Stage { $stage }/{ $max }: { $status }
 swapped = Traded { $item_a } for { $item_b }  
 copied = Overwritten { $item_b } with { $item_a }  
 
-# Error Statuses  
+# Error Statuses
+player-failed = Couldn't play this file, check logs for more details. # TODO: Translate
+player-no-device = No audio output device was found. # TODO: Translate  
 failed-deleting-file = ERROR: Couldn’t Toss ({ $item }/{ $total }) Overboard!  
 failed-opening-file = ERROR: Couldn’t Crack Open the Chest: { $error }  
 failed-not-file = ERROR: '{ $file }' Ain’t Proper Booty!  
@@ -124,6 +130,7 @@ error-extracting-file = ERROR: Couldn’t Haul It Aboard: { $error }
 error-check-logs = ERROR: Check the Captain’s Log for More Clues.  
 
 # Misc
+dialog-enter-path = Enter a path (leave blank to cancel): # TODO: Translate
 no-directory = Not found # TODO: Translate
 rbx-storage-directory = rbx-storage Directory: { $directory } # TODO: Translate
 sql-database = Ledger o' SQL: { $path }
@@ -136,3 +143,9 @@ update-changelog = See What’s New Below
 support-sponsor = ♥ Support the Crew  
 support-project-donate = ♥ Toss Some Coins in the Chest  
 setting-below-restart-required = Note: Changin’ this course requires a fresh start to take hold!  
+
+column-size = Size # TODO: Translate
+column-type = Type # TODO: Translate
+column-modified = Modified # TODO: Translate
+column-name = Name # TODO: Translate
+column-created = Created # TODO: Translate
