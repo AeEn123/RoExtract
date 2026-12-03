@@ -12,6 +12,10 @@ about = О нас
 logs = Журналы
 
 # Buttons
+button-convert = Convert to # TODO: Translate
+button-play = Play <Space> # TODO: Translate
+button-reset-columns = Reset columns # TODO: Translate
+button-ok = OK # TODO: Translate
 button-reset-rbx-storage-dir = Reset rbx-storage Directory # TODO: Translate
 button-change-rbx-storage-dir = Change rbx-storage Directory # TODO: Translate
 button-extract-type = Распаковать все файлы этого типа <F3>
@@ -73,6 +77,7 @@ error-invalid-database-description = Убедитесь, что указанны
 generic-error-critical = Критическая ошибка
 
 # Headings
+conversion = Format conversion # TODO: Translate
 downloading-update = Downloading update… # TODO: Translate
 actions = Действия
 updates = Обновления
@@ -83,6 +88,11 @@ dependencies = Зависимости
 behavior = Поведение
 
 # Checkboxes
+enable-conversion = Enable format conversion # TODO: Translate
+audio-format = Audio # TODO: Translate
+convert-on-extract = Convert assets when extracting # TODO: Translate
+image-format = Images and textures # TODO: Translate
+use-builtin-player = Play sounds in the built-in player when opening them # TODO: Translate
 check-for-updates = Проверить наличие обновлений
 automatically-install-updates = Автоматически устанавливать обновления
 use-alias = Экспортировать переименованные файлы
@@ -93,6 +103,7 @@ checkbox-hide-user-logs = Скрыть имя пользователя из жу
 
 
 # Descriptions
+conversion-description = Convert assets to more common formats. When enabled, a "Convert to" option is added to the right click menu, and assets can be converted as they are extracted. If an asset can't be converted, it is extracted as it is. # TODO: Translate
 custom-rbx-storage-dir-description = If you want to use a different rbx-storage directory, change it below. You can reset it back to the default with the other button. # TODO: Translate
 clear-cache-description = Если вывод списка файлов и извлечение всех файлов из директории занимает слишком много времени, вы можете очистить кэш с помощью кнопки ниже. Это удалит все файлы из кэша, и ваш клиент автоматически создаст их заново при необходимости.
 extract-all-description = Кнопка ниже скопирует все ресурсы и создаст папки, например, /sounds, /images, для их классификации. Вы можете выбрать корневую папку при запуске.
@@ -118,6 +129,8 @@ swapped = { $item_a } заменён на { $item_b }
 copied = { $item_b } перезаписан файлом { $item_a }
 
 # Error Statuses
+player-failed = Couldn't play this file, check logs for more details. # TODO: Translate
+player-no-device = No audio output device was found. # TODO: Translate
 failed-deleting-file = ОШИБКА: Не удалось удалить ({ $item }/{ $total })
 failed-opening-file = ОШИБКА: Не удалось открыть файл
 failed-not-file = ОШИБКА: '{ $file }' Не файл
@@ -125,6 +138,7 @@ error-extracting-file = ОШИБКА: Не удалось извлечь: { $err
 error-check-logs = ОШИБКА: Более подробную информацию смотрите в журнале.
 
 # Misc
+dialog-enter-path = Enter a path (leave blank to cancel): # TODO: Translate
 no-directory = Not found # TODO: Translate
 rbx-storage-directory = rbx-storage Directory: { $directory } # TODO: Translate
 no-function = (Пока не функционирует)
@@ -137,3 +151,10 @@ update-changelog = Список изменений смотрите ниже
 support-sponsor = ♥ Спонсорство
 support-project-donate = ♥ Поддержать
 setting-below-restart-required = Примечание: для применения изменений настроек ниже потребуется перезапустить программу.
+
+column-size = Size # TODO: Translate
+column-type = Type # TODO: Translate
+column-modified = Modified # TODO: Translate
+column-name = Name # TODO: Translate
+column-created = Created # TODO: Translate
+column-length = Length # TODO: Translate

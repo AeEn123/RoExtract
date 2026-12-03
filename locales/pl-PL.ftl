@@ -12,6 +12,10 @@ settings = Ustawienia
 about = Informacje
 
 # Buttons
+button-convert = Convert to # TODO: Translate
+button-play = Play <Space> # TODO: Translate
+button-reset-columns = Reset columns # TODO: Translate
+button-ok = OK # TODO: Translate
 button-reset-rbx-storage-dir = Reset rbx-storage Directory # TODO: Translate
 button-change-rbx-storage-dir = Change rbx-storage Directory # TODO: Translate
 button-reset-sql-db = Zresetuj bazę danych SQL
@@ -73,6 +77,7 @@ error-invalid-directory-title = Nieprawidłowy katalog
 error-invalid-directory-description = Upewnij się, że ścieżka którą podałeś(aś) jest katalogiem
 
 # Headings
+conversion = Format conversion # TODO: Translate
 downloading-update = Downloading update… # TODO: Translate
 actions = Akcje
 updates = Aktualizacje
@@ -83,6 +88,11 @@ dependencies = Zależności
 behavior = Zachowanie
 
 # Checkboxes
+enable-conversion = Enable format conversion # TODO: Translate
+audio-format = Audio # TODO: Translate
+convert-on-extract = Convert assets when extracting # TODO: Translate
+image-format = Images and textures # TODO: Translate
+use-builtin-player = Play sounds in the built-in player when opening them # TODO: Translate
 checkbox-hide-user-logs = Ukryj nazwę użytkownika z dziennika
 download-development-build = Używaj wersji deweloperskich, aby wcześniej otrzymywać nowe funkcje (Te wersje mogą być niestabilne)
 refresh-before-extract = Odśwież listę plików przed wyodrębnieniem
@@ -93,6 +103,7 @@ use-alias = Eksportuj alternatywne nazwy plików
 
 
 # Descriptions
+conversion-description = Convert assets to more common formats. When enabled, a "Convert to" option is added to the right click menu, and assets can be converted as they are extracted. If an asset can't be converted, it is extracted as it is. # TODO: Translate
 custom-rbx-storage-dir-description = If you want to use a different rbx-storage directory, change it below. You can reset it back to the default with the other button. # TODO: Translate
 custom-sql-db-description = Jeśli chcesz uzyskać dostęp do innej pamięci podręcznej, zmień swoją bazę danych SQL poniżej. Możesz przywrócić domyślną za pomocą drugiego przycisku. To nie jest to samo co folder instalacyjny.
 overwrite-with = Podwójnie kliknij plik aby nadpisać z "{ $asset }"
@@ -117,6 +128,8 @@ all-extracted = Wszystkie pliki zostały wyodrębnione.
 stage = Etap { $stage }/{ $max }: { $status }
 
 # Error Statuses
+player-failed = Couldn't play this file, check logs for more details. # TODO: Translate
+player-no-device = No audio output device was found. # TODO: Translate
 failed-deleting-file = BŁĄD: Nie udało się usunąć ({ $item }/{ $total })
 failed-opening-file = BŁĄD: Nie udało się otworzyć pliku: { $error }
 failed-not-file = BŁĄD: '{ $file }' Nie jest plikiem.
@@ -124,6 +137,7 @@ error-extracting-file = BŁĄD: Nie udało się wyodrębnić plików: { $error }
 error-check-logs = BŁĄD: Sprawdź dziennik po więcej informacji.
 
 # Misc
+dialog-enter-path = Enter a path (leave blank to cancel): # TODO: Translate
 no-directory = Not found # TODO: Translate
 rbx-storage-directory = rbx-storage Directory: { $directory } # TODO: Translate
 sql-database = Baza danych SQL: { $path }
@@ -136,3 +150,10 @@ cache-directory = Katalog pamięci podręcznej: { $directory }
 welcome = Witamy
 download-update-question = Czy chcesz pobrać aktualizację?
 update-changelog = Lista zmian poniżej:
+
+column-size = Size # TODO: Translate
+column-type = Type # TODO: Translate
+column-modified = Modified # TODO: Translate
+column-name = Name # TODO: Translate
+column-created = Created # TODO: Translate
+column-length = Length # TODO: Translate

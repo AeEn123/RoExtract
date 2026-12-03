@@ -13,6 +13,10 @@ about = 'Bout This Vessel
 logs = Ship’s Log  
 
 # Buttons
+button-convert = Convert to # TODO: Translate
+button-play = Play <Space> # TODO: Translate
+button-reset-columns = Reset columns # TODO: Translate
+button-ok = OK # TODO: Translate
 button-reset-rbx-storage-dir = Reset rbx-storage Directory # TODO: Translate
 button-change-rbx-storage-dir = Change rbx-storage Directory # TODO: Translate
 button-reset-sql-db = Scuttle the SQL Ledger
@@ -74,6 +78,7 @@ error-invalid-directory-description = Avast! The path ye set ain’t leadin’ t
 generic-error-critical = A Most Dire Curse!  
 
 # Headings
+conversion = Format conversion # TODO: Translate
 downloading-update = Downloading update… # TODO: Translate  
 actions = Orders  
 updates = Messages in a Bottle  
@@ -83,7 +88,12 @@ contributors = Loyal Crew
 dependencies = Ship’s Riggings  
 behavior = How the Crew Acts  
 
-# Checkboxes  
+# Checkboxes
+enable-conversion = Enable format conversion # TODO: Translate
+audio-format = Audio # TODO: Translate
+convert-on-extract = Convert assets when extracting # TODO: Translate
+image-format = Images and textures # TODO: Translate
+use-builtin-player = Play sounds in the built-in player when opening them # TODO: Translate  
 check-for-updates = Keep an Eye on the Horizon  
 automatically-install-updates = Let the Crew Handle Updates  
 use-alias = Mark Ye Plunder with Custom Names  
@@ -93,6 +103,7 @@ download-development-build = Test New Gadgets (May Be Unstable Waters)
 checkbox-hide-user-logs = Hide Ye True Name from the Ship’s Log  
 
 # Descriptions
+conversion-description = Convert assets to more common formats. When enabled, a "Convert to" option is added to the right click menu, and assets can be converted as they are extracted. If an asset can't be converted, it is extracted as it is. # TODO: Translate
 custom-rbx-storage-dir-description = If you want to use a different rbx-storage directory, change it below. You can reset it back to the default with the other button. # TODO: Translate
 custom-sql-db-description = If ye be needin’ to access a different stash o’ booty, chart a new course fer yer SQL ledger below. Ye can always sail back to default waters. This be not the same as yer main installin’ cove.
 clear-cache-description = If it be takin’ too long to find treasure, ye can toss all cargo overboard. The ship will fetch new supplies next time ye sail.  
@@ -116,7 +127,9 @@ stage = Stage { $stage }/{ $max }: { $status }
 swapped = Traded { $item_a } for { $item_b }  
 copied = Overwritten { $item_b } with { $item_a }  
 
-# Error Statuses  
+# Error Statuses
+player-failed = Couldn't play this file, check logs for more details. # TODO: Translate
+player-no-device = No audio output device was found. # TODO: Translate  
 failed-deleting-file = ERROR: Couldn’t Toss ({ $item }/{ $total }) Overboard!  
 failed-opening-file = ERROR: Couldn’t Crack Open the Chest: { $error }  
 failed-not-file = ERROR: '{ $file }' Ain’t Proper Booty!  
@@ -124,6 +137,7 @@ error-extracting-file = ERROR: Couldn’t Haul It Aboard: { $error }
 error-check-logs = ERROR: Check the Captain’s Log for More Clues.  
 
 # Misc
+dialog-enter-path = Enter a path (leave blank to cancel): # TODO: Translate
 no-directory = Not found # TODO: Translate
 rbx-storage-directory = rbx-storage Directory: { $directory } # TODO: Translate
 sql-database = Ledger o' SQL: { $path }
@@ -136,3 +150,10 @@ update-changelog = See What’s New Below
 support-sponsor = ♥ Support the Crew  
 support-project-donate = ♥ Toss Some Coins in the Chest  
 setting-below-restart-required = Note: Changin’ this course requires a fresh start to take hold!  
+
+column-size = Size # TODO: Translate
+column-type = Type # TODO: Translate
+column-modified = Modified # TODO: Translate
+column-name = Name # TODO: Translate
+column-created = Created # TODO: Translate
+column-length = Length # TODO: Translate
