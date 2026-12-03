@@ -13,6 +13,9 @@ about = aobut
 logs = loges
 
 # Buttons
+button-play = Play <Space> # TODO: Translate
+button-reset-columns = Reset columns # TODO: Translate
+button-ok = OK # TODO: Translate
 button-reset-rbx-storage-dir = Reset rbx-storage Directory # TODO: Translate
 button-change-rbx-storage-dir = Change rbx-storage Directory # TODO: Translate
 button-reset-sql-db = reset slq databsae
@@ -84,6 +87,7 @@ dependencies = depenceinses
 behavior = beahvior
 
 # Checkboxes
+use-builtin-player = Play sounds in the built-in player when opening them # TODO: Translate
 check-for-updates = chek ofr udopates
 automatically-install-updates = autyom,atically insatll upodates
 use-alias = epxort your rneamved filesnmaes
@@ -119,6 +123,7 @@ swapped = swaopped { $item_a } with { $item_b }
 copied = overwriten { $item_b } with { $item_a }
 
 # Misc
+dialog-enter-path = Enter a path (leave blank to cancel): # TODO: Translate
 no-directory = Not found # TODO: Translate
 rbx-storage-directory = rbx-storage Directory: { $directory } # TODO: Translate
 sql-database = slq datbase: { $path }
@@ -136,3 +141,12 @@ failed-opening-file = error: fiaeldw to wopen fiel
 error-extracting-file = rror: fialed to aextract beucase { $error }
 error-check-logs = eroror hcekc logs
 failed-not-file = error '{ $file }' not a fiele
+
+column-size = Size # TODO: Translate
+column-type = Type # TODO: Translate
+column-modified = Modified # TODO: Translate
+column-name = Name # TODO: Translate
+column-created = Created # TODO: Translate
+player-no-device = No audio output device was found. # TODO: Translate
+player-failed = Couldn't play this file, check logs for more details. # TODO: Translate
+column-length = Length # TODO: Translate

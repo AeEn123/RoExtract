@@ -13,6 +13,9 @@ about = 关于
 logs = 日志
 
 # Buttons
+button-play = Play <Space> # TODO: Translate
+button-reset-columns = Reset columns # TODO: Translate
+button-ok = OK # TODO: Translate
 button-reset-rbx-storage-dir = Reset rbx-storage Directory # TODO: Translate
 button-change-rbx-storage-dir = Change rbx-storage Directory # TODO: Translate
 button-reset-sql-db = Reset SQL Database # TODO: Translate
@@ -84,6 +87,7 @@ dependencies = 依赖项
 behavior = 可选项
 
 # Checkboxes
+use-builtin-player = Play sounds in the built-in player when opening them # TODO: Translate
 check-for-updates = 检查更新
 automatically-install-updates = 自动安装更新
 use-alias = 导出您重命名的文件名
@@ -117,6 +121,7 @@ swapped = 已将 { $item_a } 与 { $item_b } 替换
 copied = 已用 { $item_a } 覆盖 { $item_b }
 
 # Misc
+dialog-enter-path = Enter a path (leave blank to cancel): # TODO: Translate
 no-directory = Not found # TODO: Translate
 rbx-storage-directory = rbx-storage Directory: { $directory } # TODO: Translate
 sql-database = SQL Database: { $path } # TODO: Translate
@@ -134,3 +139,12 @@ failed-opening-file = 错误：打开文件失败
 error-extracting-file = 错误：提取失败，原因：{ $error }
 error-check-logs = 错误，请检查日志
 failed-not-file = 错误 '{ $file }' 不是文件
+
+column-size = Size # TODO: Translate
+column-type = Type # TODO: Translate
+column-modified = Modified # TODO: Translate
+column-name = Name # TODO: Translate
+column-created = Created # TODO: Translate
+player-no-device = No audio output device was found. # TODO: Translate
+player-failed = Couldn't play this file, check logs for more details. # TODO: Translate
+column-length = Length # TODO: Translate
